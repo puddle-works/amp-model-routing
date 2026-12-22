@@ -277,17 +277,45 @@ const routes: [string, World, string, string, RegExp, RegExp][] = [
     /^can't be told$/,
   ],
 ];
-for (const [name, w, model, answer, text, credits] of routes) {
-  Deno.test(`AC3: ${name}`, async () => {
-    await w.run({ model });
-    assertEquals(w.result.routes[0].target, "Claude models");
-    const r = w.result.routes.at(-1);
-    assertEquals(r.target, model || "Claude models");
-    assertEquals(r.answer, answer);
-    assertMatch(r.text, text);
-    assertMatch(r.credits, credits);
-  });
-}
+/** One of the routes above. Each has its own test line, so its name can be found. */
+const routed = (wanted: string) => async () => {
+  const [, w, model, answer, text, credits] = routes.find(([name]) =>
+    name === wanted
+  )!;
+  await w.run({ model });
+  assertEquals(w.result.routes[0].target, "Claude models");
+  const r = w.result.routes.at(-1);
+  assertEquals(r.target, model || "Claude models");
+  assertEquals(r.answer, answer);
+  assertMatch(r.text, text);
+  assertMatch(r.credits, credits);
+};
+Deno.test("AC3: the first subscription", routed("the first subscription"));
+Deno.test("AC3: a key", routed("a key"));
+Deno.test(
+  "AC3: one that is off is skipped",
+  routed("one that is off is skipped"),
+);
+Deno.test(
+  "AC3: personal before workspace, whatever the priority",
+  routed("personal before workspace, whatever the priority"),
+);
+Deno.test(
+  "AC3: workspace when nothing personal does",
+  routed("workspace when nothing personal does"),
+);
+Deno.test("AC3: nothing serves it", routed("nothing serves it"));
+Deno.test(
+  "AC3: one that might come first",
+  routed("one that might come first"),
+);
+Deno.test("AC3: an unknown type", routed("an unknown type"));
+Deno.test(
+  "AC3: a ChatGPT subscription for an OpenAI model",
+  routed("a ChatGPT subscription for an OpenAI model"),
+);
+Deno.test("AC3: every route above has its test", () =>
+  assertEquals(routes.length, 9));
 
 Deno.test("AC3: a paused subscription is passed over only for another of its type", async () => {
   const w = two();
