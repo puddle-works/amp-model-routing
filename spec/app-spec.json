@@ -1,0 +1,70 @@
+{
+  "apiVersion": "puddleworks.dev/app-spec/v1",
+  "kind": "AppSpec",
+  "name": "amp-model-routing",
+  "title": "Check and switch Amp model-provider connections",
+  "specification": {
+    "purpose": "List Amp's model-provider connections, test whether each provider accepts its credential, and say which connection would serve a named model and whether Amp credits could be used; and, only when a run names one connection and on or off, make that one change and read it back, without calling a model.",
+    "inputs": [
+      {
+        "name": "scope",
+        "type": "string",
+        "description": "Which connections to list and test: personal or workspace. Both are always read to say which one serves a model.",
+        "required": false,
+        "default": "personal"
+      },
+      {
+        "name": "model",
+        "type": "string",
+        "description": "A model to look up as well, as provider/model, such as anthropic/claude-example. The answer for Claude models is always given.",
+        "required": false,
+        "default": ""
+      },
+      {
+        "name": "test",
+        "type": "boolean",
+        "description": "Ask Amp to check each connection's credential with its provider. A connection whose check would call a model is not tested, and the entry says so.",
+        "required": false,
+        "default": true
+      },
+      {
+        "name": "connection",
+        "type": "string",
+        "description": "The one personal connection to change, by its id or its exact name. Needs state.",
+        "required": false,
+        "default": ""
+      },
+      {
+        "name": "state",
+        "type": "string",
+        "description": "on or off, for that connection. Needs connection. With neither, nothing changes.",
+        "required": false,
+        "default": ""
+      },
+      {
+        "name": "allowCredits",
+        "type": "boolean",
+        "description": "Go on with turning a connection off although no other connection is known to serve its models, so that Amp may use credits for them. Without it, that change is refused.",
+        "required": false,
+        "default": false
+      }
+    ],
+    "output": "One stored, dated listing per run: each connection in the scope with its name, type, on or off, whether Amp has paused it, priority, warnings and test result (accepted, rejected, or not tested with why); which connection would serve Claude models and the named model, or that it can't be told and why; and whether Amp credits could be used for them. When a connection and state were given, also one stored change record: the time, the connection, before and after, and done, already so or failed. A change is sent once, never retried, and fails when the read-back doesn't show it or shows another connection changed. No credential, account address or provider reply is shown or stored. Asked for the routing, it answers from the latest listing, and says so when there is none.",
+    "outOfScope": [
+      "Changing the setting that blocks Amp-billed inference",
+      "Adding, deleting or editing credentials",
+      "Switching automatically by pacing (see #564 for the readings)"
+    ],
+    "settings": [],
+    "recordedBy": "owner",
+    "recordedAt": "2026-12-22T19:03:47.236Z"
+  },
+  "delivery": {
+    "method": "packaged_script"
+  },
+  "source": {
+    "url": "http://127.0.0.1:3002/requests/a4c981ee-5e00-4b6d-8aa8-4aba4d6c73ae",
+    "version": 1,
+    "specHash": "e93a7f34aa7e4aa6d277c1f1e295a00a155b5d8226af64bd507432a6463b4bf4"
+  }
+}

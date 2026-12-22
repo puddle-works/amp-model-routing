@@ -77,3 +77,63 @@ It holds one puddle: one extension with one bounded purpose.
 
 [adr]: https://github.com/puddle-works/puddleworks-apps/blob/main/docs/adr/ADR-004-one-repo-per-puddle.md
 [ui]: https://github.com/puddle-works/puddleworks-capture/blob/main/docs/adr/ADR-006-preact-on-the-server.md
+
+<!-- BEGIN puddleworks-factory app section -->
+# amp-model-routing
+
+Check and switch Amp model-provider connections. Built by puddleworks-factory from the app spec `amp-model-routing`;
+the specification below was agreed before it was handed over.
+
+Spec: [where it was agreed](http://127.0.0.1:3002/requests/a4c981ee-5e00-4b6d-8aa8-4aba4d6c73ae), version 1, hash `e93a7f34aa7e4aa6d277c1f1e295a00a155b5d8226af64bd507432a6463b4bf4`.
+
+## Bounded purpose
+
+List Amp's model-provider connections, test whether each provider accepts its credential, and say which connection would serve a named model and whether Amp credits could be used; and, only when a run names one connection and on or off, make that one change and read it back, without calling a model.
+
+## Inputs (the run form)
+
+- `scope` (string, `"personal"`) — Which connections to list and test: personal or workspace. Both are always read to say which one serves a model.
+- `model` (string, empty) — A model to look up as well, as provider/model, such as anthropic/claude-example. The answer for Claude models is always given.
+- `test` (boolean, `true`) — Ask Amp to check each connection's credential with its provider. A connection whose check would call a model is not tested, and the entry says so.
+- `connection` (string, empty) — The one personal connection to change, by its id or its exact name. Needs state.
+- `state` (string, empty) — on or off, for that connection. Needs connection. With neither, nothing changes.
+- `allowCredits` (boolean, `false`) — Go on with turning a connection off although no other connection is known to serve its models, so that Amp may use credits for them. Without it, that change is refused.
+
+## Settings (set once per model instance)
+
+None.
+
+## Output
+
+One stored, dated listing per run: each connection in the scope with its name, type, on or off, whether Amp has paused it, priority, warnings and test result (accepted, rejected, or not tested with why); which connection would serve Claude models and the named model, or that it can't be told and why; and whether Amp credits could be used for them. When a connection and state were given, also one stored change record: the time, the connection, before and after, and done, already so or failed. A change is sent once, never retried, and fails when the read-back doesn't show it or shows another connection changed. No credential, account address or provider reply is shown or stored. Asked for the routing, it answers from the latest listing, and says so when there is none.
+
+## Out of scope
+
+- Changing the setting that blocks Amp-billed inference
+- Adding, deleting or editing credentials
+- Switching automatically by pacing (see #564 for the readings)
+
+Anything on this list, or anything beyond the purpose above, needs a new
+spec. Do not add it here, and do not add permissions or secrets the
+settings above do not name.
+
+## Finishing the draft
+
+1. Replace the `run` stub in `extensions/models/amp_model_routing.ts` with the
+   real behaviour. Keep the argument names: the workflow and the run form
+   depend on them.
+2. Give `ResultSchema.items` the shape of the output above, and add tests for
+   the behaviour to `extensions/models/amp_model_routing_test.ts`. Leave the
+   generated tests as they are: they stub `run`, so they keep passing. Tests
+   of the behaviour call `run` directly with working settings.
+3. If the tests need permissions (`--allow-read`, `--allow-net`, …), add the
+   same flags to the "Test it" command in `README.md` and to the test commands
+   in `.github/workflows/ci.yml`, and, if the repo has a `Makefile`, to its
+   `test` target.
+4. `deno check` and `deno test` must pass before review.
+
+A web UI is Preact rendered on the server, written with `h()` in `.ts`,
+because the swamp registry rejects `.tsx`. The Factory's viewer works this
+way.
+
+<!-- END puddleworks-factory app section -->

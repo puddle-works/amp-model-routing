@@ -1,0 +1,15 @@
+manifestVersion: 1
+name: "@puddleworks/amp-model-routing"
+version: "2026.12.22.1"
+description: "List Amp's model-provider connections, test whether each provider accepts its credential, and say which connection would serve a named model and whether Amp credits could be used; and, only when a run names one connection and on or off, make that one change and read it back, without calling a model."
+repository: "https://github.com/puddle-works/amp-model-routing"
+license: MIT
+visibility: private
+additionalFiles:
+  - README.md
+  - LICENSE
+  - amp-model-routing.app-definition.json
+models:
+  - amp_model_routing.ts
+workflows:
+  - workflow-amp-model-routing.yaml

@@ -1,0 +1,114 @@
+{
+  "format": "puddleworks.dev/outcome-spec/v1",
+  "request": {
+    "id": "a4c981ee-5e00-4b6d-8aa8-4aba4d6c73ae",
+    "title": "Check and switch Amp model-provider connections",
+    "initialDescription": "Lists and tests Amp's model-provider connections, shows which one serves a model and whether it could fall back to Amp credits, and can turn one connection on or off.",
+    "currentProcess": "(session commands left out)",
+    "url": "http://127.0.0.1:3002/requests/a4c981ee-5e00-4b6d-8aa8-4aba4d6c73ae"
+  },
+  "specification": {
+    "version": 1,
+    "kind": "app",
+    "problemStatement": "To control which provider serves Claude work and whether it may fall back to Amp credits, I list Amp's model-provider connections, test them, and turn the Claude subscription connection on or off by hand with manage_amp and amp config model-providers. It took six sessions, and a wrong change can bill Amp credits.",
+    "desiredOutcome": "A swamp behavior, @puddleworks/amp-model-routing, that lists Amp's model-provider connections in a scope with each one's type, active state, priority and warnings, tests whether each provider accepts its credential, and shows which connection would serve a named model and whether it could fall back to Amp credits. Only when a run names a connection and asks for on or off does it change that connection and read it back. A recipe answers \"amp model routing\" without calling a model.",
+    "scope": {
+      "in": [
+        "Listing connections in the personal or workspace scope",
+        "Testing access per connection, without showing any key",
+        "Which connection serves a named model, and whether Amp credits are the fallback",
+        "Turning one named connection on or off, only when asked, then reading it back"
+      ],
+      "out": [
+        "Changing the setting that blocks Amp-billed inference",
+        "Adding, deleting or editing credentials",
+        "Switching automatically by pacing (see #564 for the readings)"
+      ]
+    },
+    "constraints": [
+      "Never shows, logs or stores a credential",
+      "Changes nothing unless the run names a connection and on or off",
+      "Never changes block_amp_billed_inference",
+      "Answered without calling any model"
+    ],
+    "assumptions": [
+      "The amp CLI is signed in as the owner"
+    ],
+    "acceptanceCriteria": [
+      {
+        "id": "AC1",
+        "text": "It lists each connection in the scope with type, active state, priority and warnings"
+      },
+      {
+        "id": "AC2",
+        "text": "Each connection's test result says accepted or rejected, with no key shown"
+      },
+      {
+        "id": "AC3",
+        "text": "For a named model, it says which connection would serve it and whether Amp credits could be used"
+      },
+      {
+        "id": "AC4",
+        "text": "Turning a named connection off changes only that connection, and the read-back shows it off"
+      },
+      {
+        "id": "AC5",
+        "text": "Without a named connection and on or off, nothing changes"
+      },
+      {
+        "id": "AC6",
+        "text": "Asked \"amp model routing\", it answers the latest listing and which connection serves Claude models"
+      }
+    ],
+    "recipe": {
+      "examples": [
+        {
+          "phrase": "amp model routing",
+          "answer": "Each Amp model-provider connection with its state and test result, and which one serves Claude models, from the latest listing."
+        }
+      ],
+      "pieces": [],
+      "whenEmpty": "No model routing has been read yet.",
+      "candidateExtensions": []
+    },
+    "effects": {
+      "kind": "write",
+      "changes": [
+        "Only when asked: turns one named Amp model-provider connection on or off"
+      ]
+    },
+    "risk": "medium",
+    "complexity": "small",
+    "security": [
+      "Credentials are never shown or stored",
+      "It cannot change block_amp_billed_inference, so it cannot open a path to Amp-billed inference by itself",
+      "A change names exactly one connection and is read back"
+    ],
+    "approvers": [
+      "Nobody else for the spec. Building needs the portfolio manager's admission, and any publish needs the owner's own approval."
+    ],
+    "environment": "The owner's Mac, with the amp CLI signed in",
+    "operationalExpectations": [
+      "Each change is recorded with time, connection, before and after",
+      "If the read-back doesn't match, it reports a failed change rather than retrying",
+      "the owner looks after it"
+    ]
+  },
+  "agreement": {
+    "agreedBy": {
+      "name": "owner",
+      "email": ""
+    },
+    "agreedAt": "2026-12-22T19:03:47.236Z",
+    "specHash": "e93a7f34aa7e4aa6d277c1f1e295a00a155b5d8226af64bd507432a6463b4bf4"
+  },
+  "participants": [
+    {
+      "role": "outcome_owner",
+      "name": "owner",
+      "email": ""
+    }
+  ],
+  "openQuestions": [],
+  "exportedAt": "2026-12-22T21:28:04.531Z"
+}
