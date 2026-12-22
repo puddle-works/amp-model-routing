@@ -21,8 +21,10 @@ interface Pattern {
 
 /** A mapping's patterns in order, or null when one has a form that isn't known. */
 export function patterns(mapping: string): Pattern[] | null {
-  const found = mapping.split(/[\n,]/)
-    .map((line) => line.replace(/(^|\s)#.*$/, "").split("->")[0].trim())
+  // The comments first: a comma in one doesn't start a pattern.
+  const found = mapping.split("\n")
+    .flatMap((line) => line.replace(/(^|\s)#.*$/, "").split(","))
+    .map((part) => part.split("->")[0].trim())
     .filter((line) => line !== "")
     .map((line) => ({
       out: line.startsWith("-"),
@@ -175,15 +177,20 @@ export function route(
       }${sure ? `; after it, ${nameOf(sure)} does` : ""}`,
     "amp": () => "no connection; Amp itself",
   }[end]();
+  const ofSubscription = {
+    "no":
+      "not on its own; Amp offers credits when the subscription reaches its limit",
+    "yes":
+      "yes, if you choose them: threads stop at the limit now, and Amp offers credits",
+    "not known": "can't be told: if it is paused, Amp offers credits now",
+  };
   const credits = {
     "served": () =>
       kindOf(by!.type).subscription
-        ? "not on its own; Amp offers credits when the subscription reaches its limit"
+        ? ofSubscription.no
         : "no, not while it is on",
-    "paused": () =>
-      "yes, if you choose them: threads stop at the limit now, and Amp offers credits",
-    "pause not known": () =>
-      "can't be told: if it is paused, Amp offers credits now",
+    "paused": () => ofSubscription.yes,
+    "pause not known": () => ofSubscription["not known"],
     "can't tell": () => "can't be told",
     "amp": () =>
       "yes, unless the workspace blocks Amp-billed inference, which can't be read here",
@@ -193,8 +200,13 @@ export function route(
     answer: end,
     connection: by ? name : null,
     text: some.length
-      ? `${text}. Some of them go to ${some.map(nameOf).join(", ")} instead`
+      ? `${text}. Some of them may go to ${some.map(nameOf).join(", ")} instead`
       : text,
-    credits,
+    credits: [
+      credits,
+      ...some.filter((c) => kindOf(c.type).subscription).map((c) =>
+        `for those that may go to ${nameOf(c)}: ${ofSubscription[c.pause]}`
+      ),
+    ].join("; "),
   };
 }

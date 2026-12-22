@@ -42,6 +42,11 @@ export function clean(text: string, limit = 200): string {
     .replace(/[\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]/g, "")
     .replace(/[^\s@<>"',;:()]+@[^\s@<>"',;:()]+\.[^\s@<>"',;:()]+/g, "(hidden)")
     .replace(/\b(sk|pk|xai|gsk|key|token)[-_][A-Za-z0-9_-]{12,}/gi, "(hidden)")
+    // Anything else as long and as mixed as a key.
+    .replace(
+      /\b(?=\w*[A-Za-z])(?=\w*\d)\w{20,}|(?<![\w-])(?=[\w-]*[a-z])(?=[\w-]*[A-Z])(?=[\w-]*\d)[\w-]{20,}/g,
+      "(hidden)",
+    )
     .trim();
   const letters = [...line];
   return letters.length <= limit
@@ -107,13 +112,22 @@ export async function readList(
   return list;
 }
 
-/** What a usage line says of a pause. Wording that isn't known is not known. */
+/** The parts of a usage line whose meaning is known, apart from a pause. */
+const LIMIT =
+  /^[\w.-]+(?: [\w.-]+)* limit (\d+(?:\.\d+)?)% remaining(?:, resets in [\w ]+(?: \([\dTZ:.+-]+\))?)?(?:, last seen [\w ]+ ago)?$/i;
+const SEEN = /^last seen [\w ]+ ago(?: while Amp used it)?$/i;
+
+/** What a usage line says of a pause. A part whose wording isn't known makes it not known. */
 function pauseIn(text: string): Connection["pause"] {
   if (/\bpaused by Amp\b/i.test(text)) return "yes";
-  if (/paus/i.test(text)) return "not known";
-  // Nothing left, but no pause yet: the next request may bring one.
-  if (/\b0(\.0+)?% remaining\b/i.test(text)) return "not known";
-  return /\blimit \d+(\.\d+)?% remaining\b/i.test(text) ? "no" : "not known";
+  const parts = text.replace(/ - https:\/\/\S+$/, "").split(";")
+    .map((part) => part.trim());
+  const limits = parts.flatMap((part) => LIMIT.exec(part)?.[1] ?? []);
+  const known = parts.every((part) => LIMIT.test(part) || SEEN.test(part));
+  // With nothing left but no pause yet, the next request may bring one.
+  return known && limits.length > 0 && limits.every((left) => Number(left) > 0)
+    ? "no"
+    : "not known";
 }
 
 /** The connections with their pauses, from what `amp usage` printed, or null when it gave nothing. */
@@ -187,12 +201,14 @@ export async function readWarnings(
   try {
     const { warnings } = JSON.parse(done.stdout);
     if (!Array.isArray(warnings)) return unread;
-    return warnings.slice(0, 10).map((w) => {
+    const found = warnings.slice(0, 10).map((w) => {
       const text = typeof w === "string"
         ? w
         : w?.text ?? w?.message ?? w?.title;
       return (typeof text === "string" && clean(text)) || unread[0];
     });
+    const more = warnings.length - found.length;
+    return more > 0 ? [...found, `and ${more} more`] : found;
   } catch {
     return unread;
   }

@@ -83,6 +83,8 @@ export class World {
     this.set(ask.id, ask.state === "on");
     return ok("done");
   };
+  /** Sees each wait, which takes no time here. */
+  onWait: (ms: number) => void = () => {};
   writes: { spec: string; data: Record<string, unknown> }[] = [];
   logs: string[] = [];
   stored: Record<string, Record<string, unknown>> = {};
@@ -152,14 +154,15 @@ export class World {
   }
 
   async #with<T>(work: () => Promise<T>): Promise<T> {
-    const { amp, now } = behaviour;
+    const { amp, now, wait } = behaviour;
+    behaviour.wait = (ms) => Promise.resolve(this.onWait(ms));
     // Every look at the clock is a second later.
     behaviour.now = () => new Date(this.clock += 1000);
     behaviour.amp = (ask) => Promise.resolve().then(() => this.answer(ask));
     try {
       return await work();
     } finally {
-      Object.assign(behaviour, { amp, now });
+      Object.assign(behaviour, { amp, now, wait });
     }
   }
 

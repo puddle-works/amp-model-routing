@@ -34,10 +34,18 @@ export interface Change {
 export interface Tools {
   amp: Amp;
   now: () => Date;
+  wait: (ms: number) => Promise<void>;
   store: (change: Change) => Promise<void>;
   /** Stops anything before the change is sent. Nothing stops the read-back. */
   signal?: AbortSignal;
 }
+
+/**
+ * How long to wait between storing a change and sending it. swamp keeps a
+ * record for good only a little after it is written, and a run killed outright
+ * before that would leave no trace of what it sent.
+ */
+export const KEEP_MS = 3000;
 
 const onOff = (on: boolean) => on ? "on" as const : "off" as const;
 
@@ -178,7 +186,7 @@ export async function turn(
   wanted: string,
   asked: "on" | "off",
   allowCredits: boolean,
-  { amp, now, store, signal }: Tools,
+  { amp, now, wait, store, signal }: Tools,
 ): Promise<Changed> {
   const all = await readAll(amp, signal);
   const c = find(all, wanted);
@@ -226,6 +234,16 @@ export async function turn(
   });
   // Stored first, so that a run that dies from here on leaves a trace.
   await store({ ...change });
+  await wait(KEEP_MS);
+  if (signal?.aborted) {
+    await store({
+      ...change,
+      after: change.before,
+      outcome: "failed",
+      note: "cancelled before it was sent",
+    });
+    signal.throwIfAborted();
+  }
 
   // Once, and whatever amp says of it, what counts is the read-back.
   await amp({ do: "turn", id: c.id, state: asked }).catch(() => undefined);

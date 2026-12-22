@@ -18,6 +18,15 @@ Claude models: Second (Claude subscription, personal). Amp credits: not on its o
 If nothing has been listed yet, the answer is "No model routing has been read
 yet."
 
+## Set it up
+
+You need the amp CLI, signed in, on the PATH. In your swamp repo:
+
+```bash
+swamp extension pull @puddleworks/amp-model-routing
+swamp model create @puddleworks/amp-model-routing amp-model-routing-model
+```
+
 ## Take a listing
 
 ```bash
@@ -49,7 +58,9 @@ swamp workflow run @puddleworks/amp-model-routing --input connection=First --inp
 - The change is sent once, then the list is read back. If it doesn't show the
   change, or another connection changed too, the run fails and says so. It
   never tries again and never undoes anything.
-- Each change is stored with its time, the connection, before and after.
+- Each change is stored with its time, the connection, before and after. It is
+  stored first, and sent 3 seconds later, so that a run killed on the way still
+  shows up as a change whose result isn't known.
 
 ## What it can't tell
 
@@ -89,12 +100,7 @@ See [CLAUDE.md](CLAUDE.md) for the bounded purpose and what is out of scope.
   `workflows/workflow-amp-model-routing.yaml`
 - Recipe: `workflows/workflow-amp-model-routing-recipe.yaml`
 
-You need the amp CLI, signed in, on the PATH. Create the model instance both
-workflows use:
-
-```bash
-swamp model create @puddleworks/amp-model-routing amp-model-routing-model
-```
+Both workflows use the model instance `amp-model-routing-model`.
 
 The extension is labelled `effects-write`, because `run` can switch a
 connection, so puddlerouter asks before it runs a recipe from it. The recipe

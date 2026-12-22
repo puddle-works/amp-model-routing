@@ -431,7 +431,7 @@ Deno.test("AC3: a connection that serves only some Claude models is named and pa
       mapping,
     );
     assertEquals(
-      w.claude.text.includes("Some of them go to Router"),
+      w.claude.text.includes("Some of them may go to Router"),
       how === "some",
       mapping,
     );
@@ -984,4 +984,140 @@ Deno.test("without amp on the PATH it is missing", async () => {
   } finally {
     await Deno.remove(dir);
   }
+});
+
+// ---- Found by the first code check
+
+Deno.test("AC4: a run that finds it so already stores a listing at once, so an unknown change isn't hidden", async () => {
+  const w = two();
+  await w.run();
+  w.set(id(0), false);
+  w.stored.change = {
+    at: new Date(w.clock + 500).toISOString(),
+    id: id(0),
+    name: "First",
+    asked: "off",
+    before: "on",
+    after: null,
+    outcome: "sent",
+    note: "",
+  };
+  const stop = new AbortController();
+  w.signal = stop.signal;
+  w.first = (a) => {
+    if (a.do === "test") stop.abort();
+    return undefined;
+  };
+  await assertRejects(() => w.run({ connection: "First", state: "off" }));
+  assertEquals(w.change.outcome, "already so");
+  assertMatch(await w.ask() ?? "", /- 0 First \(Claude subscription\): off/);
+});
+
+Deno.test("AC3: credits also cover the Claude models that may go to a subscription passed over", async () => {
+  const lines: [string, RegExp][] = [
+    [
+      PAUSED,
+      /^no, not while it is on; for those that may go to Part: yes, if you choose them/,
+    ],
+    [FINE, /; for those that may go to Part: not on its own/],
+    ["resting", /; for those that may go to Part: can't be told/],
+  ];
+  for (const [usage, credits] of lines) {
+    const w = new World([
+      claude(0, "Part", mapped("anthropic/claude-a")),
+      key(1, "Key"),
+    ]);
+    w.usage = [`**Claude Subscription "Part":** ${usage}`];
+    await w.run();
+    assertMatch(w.claude.text, /Some of them may go to Part instead/);
+    assertMatch(w.claude.credits, credits);
+  }
+});
+
+Deno.test("AC3: a comma in a mapping's comment doesn't start a pattern", async () => {
+  const w = () =>
+    new World([
+      claude(0, "First"),
+      conn(
+        1,
+        "Router",
+        "opencode_go",
+        mapped("x/a\n# off for now, anthropic/claude-*"),
+      ),
+    ]);
+  await off(w(), /no other connection serves Claude models/);
+});
+
+Deno.test("AC3: a usage line with any part that isn't known is not known", async () => {
+  for (
+    const [usage, paused] of [
+      ["weekly limit reached; 5-hour limit 80% remaining", "not known"],
+      ["weekly limit 60% remaining; on hold by Amp", "not known"],
+      [
+        "5-hour limit 61% remaining, resets in 2 hours (2026-12-23T00:20Z); Some.Model weekly limit 50% remaining, resets in 4 days (2026-12-27T02:00Z), last seen 4 days ago; last seen 1 minute ago while Amp used it - https://ampcode.com/settings/model-routing",
+        "no",
+      ],
+    ]
+  ) {
+    const w = new World([claude(0, "First")]);
+    w.usage = [`**Claude Subscription "First":** ${usage}`];
+    await w.run();
+    assertEquals(w.result.items[0].paused, paused, usage);
+  }
+});
+
+Deno.test("the input is stored without an address in it, and warnings without anything like a key", async () => {
+  const name = "Mine hide@example.com";
+  const parts = ["Aiza9hideHIDE", "hideHIDE99hide"];
+  const w = new World([
+    claude(0, name, {
+      hasWarnings: true,
+      warnings: [
+        `Token ${parts.join("")} is old`,
+        "Uses anthropic/claude-some-5-6-20261101",
+        ...Array.from({ length: 11 }, (_, i) => `Note ${i}`),
+      ],
+    }),
+    claude(1, "Second"),
+  ]);
+  await w.run({ connection: name, state: "off", allowCredits: true });
+  assertFalse(JSON.stringify([w.writes, w.logs]).includes("hide"));
+  const { warnings } = w.result.items[0];
+  assertEquals(warnings[1], "Uses anthropic/claude-some-5-6-20261101");
+  assertEquals([warnings.length, warnings[10]], [11, "and 3 more"]);
+});
+
+Deno.test("AC4: when only the listing after a done change fails, the error says the change was made", async () => {
+  const w = two();
+  let lists = 0;
+  w.first = (a) =>
+    a.do === "list" && w.turns.length && ++lists > 1 ? hung : undefined;
+  await assertRejects(
+    () => w.run({ connection: "First", state: "off" }),
+    Error,
+    "First was turned off and read back, but the listing after it failed: The personal connections couldn't be read",
+  );
+  assertEquals(w.change.outcome, "done");
+});
+
+Deno.test("AC4: the change waits until swamp has had time to keep its record, and a cancel in that time sends nothing", async () => {
+  const w = two();
+  const waited: number[] = [];
+  w.onWait = (ms) => {
+    waited.push(ms);
+    assertEquals([w.change.outcome, w.turns], ["sent", []]);
+  };
+  await w.run({ connection: "First", state: "off" });
+  assertEquals(waited, [3000]);
+  await w.run();
+  assertEquals(waited, [3000]);
+
+  const c = two();
+  const stop = new AbortController();
+  c.signal = stop.signal;
+  c.onWait = () => stop.abort();
+  await assertRejects(() => c.run({ connection: "First", state: "off" }));
+  assertEquals(c.turns, []);
+  assertEquals([c.change.outcome, c.change.after], ["failed", "on"]);
+  assertEquals(c.change.note, "cancelled before it was sent");
 });

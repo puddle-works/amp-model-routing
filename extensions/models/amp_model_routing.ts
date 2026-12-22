@@ -38,6 +38,7 @@ import { type Change, turn } from "./_lib/change.ts";
 import {
   type Check,
   check,
+  clean,
   type Connection,
   nameOf,
   readAll,
@@ -213,10 +214,16 @@ export async function run(
 }
 
 /** What the methods call. Tests swap these for a stand-in amp and a fixed clock. */
-export const behaviour: { run: typeof run; amp: Amp; now: () => Date } = {
+export const behaviour: {
+  run: typeof run;
+  amp: Amp;
+  now: () => Date;
+  wait: (ms: number) => Promise<void>;
+} = {
   run,
   amp: realAmp,
   now: () => new Date(),
+  wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 };
 
 interface MethodContext {
@@ -265,11 +272,12 @@ export const model = {
       arguments: RunArgsSchema,
       execute: async (args: RunArgs, context: MethodContext) => {
         const { change } = checked(args);
+        let done = "";
         // One for each name: swamp refuses a run that hands back a name twice.
         const handles = new Map<string, { name: string }>();
         const store = async (found: Found) => {
           const result: Result = {
-            args,
+            args: { ...args, connection: clean(args.connection, 80) },
             ...found,
             ranAt: behaviour.now().toISOString(),
           };
@@ -286,6 +294,7 @@ export const model = {
             {
               amp: behaviour.amp,
               now: behaviour.now,
+              wait: behaviour.wait,
               signal: context.signal,
               store: async (record: Change) => {
                 handles.set(
@@ -298,7 +307,7 @@ export const model = {
             },
           );
           // Before anything else can go wrong, so the latest listing is never the old one.
-          if (after && made.outcome !== "already so") {
+          if (after) {
             await store(
               listing(
                 after,
@@ -314,6 +323,9 @@ export const model = {
               `Turning ${made.name} ${made.asked} failed: ${made.note}. It was sent once and is not tried again.`,
             );
           }
+          if (made.outcome === "done") {
+            done = `${made.name} was turned ${made.asked}`;
+          }
           context.logger?.info("{name}: {outcome}, now {after}", {
             name: made.name,
             outcome: made.outcome,
@@ -324,7 +336,12 @@ export const model = {
           args,
           context.globalArgs,
           ...(context.signal ? [context.signal] : []),
-        );
+        ).catch((error) => {
+          if (!done) throw error;
+          throw new Error(
+            `${done} and read back, but the listing after it failed: ${error.message}`,
+          );
+        });
         // What a cancelled run found is not a listing.
         context.signal?.throwIfAborted();
         await store(found ?? { items: [], routes: [] });
