@@ -1,0 +1,70 @@
+{
+  "criteria": [
+    {
+      "id": "AC1",
+      "tests": [
+        "AC1: a run lists each connection in the scope with type, state, priority and warnings",
+        "AC1: a list that can't be read fails the run and stores nothing",
+        "AC1: a long name of letters and digits is kept",
+        "AC1: a name with the word key or token in it is kept, one with a key in it is not"
+      ]
+    },
+    {
+      "id": "AC2",
+      "tests": [
+        "AC2: each connection is accepted, rejected or not tested with why",
+        "AC2: only the kinds whose check is known to call no model are ever tested",
+        "AC2: without test nothing is tested, and a workspace connection amp can't find says why",
+        "no address, key or organisation id reaches a record, an error or a log",
+        "a warning's addresses and keys are hidden whole, however long or broken up"
+      ]
+    },
+    {
+      "id": "AC3",
+      "tests": [
+        "AC3: the first subscription",
+        "AC3: a key",
+        "AC3: one that is off is skipped",
+        "AC3: personal before workspace, whatever the priority",
+        "AC3: workspace when nothing personal does",
+        "AC3: nothing serves it",
+        "AC3: one that might come first",
+        "AC3: an unknown type",
+        "AC3: a ChatGPT subscription for an OpenAI model",
+        "AC3: a paused subscription is passed over only for another of its type",
+        "AC3: a pause that can't be read is said to be so",
+        "AC3: a mapping decides by its last matching pattern",
+        "AC3: a connection that serves only some Claude models is named and passed",
+        "AC3: credits also cover the Claude models that may go to a subscription passed over",
+        "AC3: a usage line that speaks of being stopped in other words is not known",
+        "AC3: of two subscriptions with one priority, the other takes over from a paused one for credits too"
+      ]
+    },
+    {
+      "id": "AC4",
+      "tests": [
+        "AC4: turning a named connection off changes only it, once, and the read-back shows it off",
+        "AC4: a change the read-back doesn't bear out has failed, is stored and is never repeated",
+        "AC4: a time-out that did change it is done, by the read-back",
+        "AC4: without a read-back the state is not known, and the answer says so",
+        "AC4: turning off what nothing surely takes over is refused, unless allowCredits is given",
+        "AC4: a cancel with only a text as its reason is said in full after a done change"
+      ]
+    },
+    {
+      "id": "AC5",
+      "tests": [
+        "AC5: without both a connection and on or off, nothing changes and nothing is started",
+        "AC5: a name that fits none, several or a workspace connection changes nothing"
+      ]
+    },
+    {
+      "id": "AC6",
+      "tests": [
+        "AC6: the answer is the latest listing and which connection serves Claude models",
+        "AC6: with no listing there is no item, so the recipe gives its empty answer",
+        "AC6: the recipe answers the agreed phrase and nothing near it, from latest only"
+      ]
+    }
+  ]
+}

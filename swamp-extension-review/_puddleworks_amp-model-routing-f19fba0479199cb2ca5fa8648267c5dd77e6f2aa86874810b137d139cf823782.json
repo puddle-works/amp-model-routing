@@ -1,0 +1,82 @@
+{
+  "extension": "@puddleworks/amp-model-routing",
+  "version": "2026.12.22.1",
+  "reviewedAt": "2026-12-22T22:32:10Z",
+  "dimensions": [
+    {
+      "id": "credentials-secrets",
+      "verdict": "pass",
+      "note": "Change reviewed: compared hiding in warnings and names at both commits with invented addresses and keys. Long and broken-up ones are now hidden whole. Low C22: a key- or token- string with no digit is no longer hidden. The extension takes no credential itself."
+    },
+    {
+      "id": "logging-quality",
+      "verdict": "pass",
+      "note": "Quick check: structured placeholders, only cleaned names and counts logged; the change touches no log line."
+    },
+    {
+      "id": "error-handling",
+      "verdict": "pass",
+      "note": "Change reviewed: an abort reason that isn't an Error is now said in full after a done change; errors stay in the extension's own words."
+    },
+    {
+      "id": "testing-completeness",
+      "verdict": "pass",
+      "note": "66 of 66 pass. The five new tests fail on 814e540 and pass here. Every acceptance criterion has tests that check it."
+    },
+    {
+      "id": "idempotency-resilience",
+      "verdict": "pass",
+      "note": "Quick check: already so sends nothing, a change is sent once and read back, never retried; not touched by the change."
+    },
+    {
+      "id": "api-contracts",
+      "verdict": "pass",
+      "note": "Change reviewed: usage lines with unknown reset wording now read as not known, the safe side. Low C24: some words before the limit still read as not paused. The real amp's wording was not checked."
+    },
+    {
+      "id": "resource-management",
+      "verdict": "pass",
+      "note": "Quick check of timers, pipes and the process group. Low C23: one new pattern takes quadratic time on very long invented text."
+    },
+    {
+      "id": "published-surface-hygiene",
+      "verdict": "pass",
+      "note": "Searched the commit for home paths and addresses: only invented example.com ones in tests. Names and ids in the tests are invented."
+    },
+    {
+      "id": "schema-strictness",
+      "verdict": "pass",
+      "note": "Quick check: plain z.object schemas without passthrough, and the written fields match them; not touched by the change."
+    },
+    {
+      "id": "lifetime-gc",
+      "verdict": "pass",
+      "note": "Quick check: result, change and answer each set lifetime and garbageCollection."
+    },
+    {
+      "id": "crud-completeness",
+      "verdict": "na",
+      "note": "Not a create and delete lifecycle: run lists and can switch one existing connection, latest answers. Adding and deleting are out of scope."
+    },
+    {
+      "id": "preflight-checks",
+      "verdict": "pass",
+      "note": "Quick check: inputs, the one matching connection, its type and what takes over are checked inside run before anything is sent; there are no separately labelled checks."
+    },
+    {
+      "id": "instance-names",
+      "verdict": "pass",
+      "note": "Quick check: result, change and answer are distinct names, each with one schema, and handles are returned once per name."
+    },
+    {
+      "id": "data-access",
+      "verdict": "pass",
+      "note": "Quick check: latest reads through readResource and parses with the schemas."
+    },
+    {
+      "id": "version-upgrades",
+      "verdict": "na",
+      "note": "First version, so there is nothing to upgrade from."
+    }
+  ]
+}
