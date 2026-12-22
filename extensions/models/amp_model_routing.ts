@@ -343,7 +343,9 @@ export const model = {
         }).catch((error) => {
           if (!done) throw error;
           throw new Error(
-            `${done} and read back, but the listing after it failed: ${error.message}`,
+            `${done} and read back, but the listing after it failed: ${
+              error instanceof Error ? error.message : String(error)
+            }`,
           );
         });
         await store(found ?? { items: [], routes: [] });

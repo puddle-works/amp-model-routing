@@ -1190,3 +1190,99 @@ Deno.test("AC4: a cancel in the last check after a done change still says the ch
   );
   assertEquals(w.change.outcome, "done");
 });
+
+// ---- Found by the third code check
+
+Deno.test("a warning's addresses and keys are hidden whole, however long or broken up", async () => {
+  const mixed = ["Aiza9hideHIDE", "hideHIDE99hide"];
+  const w = new World([claude(0, "First", {
+    hasWarnings: true,
+    warnings: [
+      "Account hide@tenant1234567890abcdefgh.example.com",
+      "Account hide.smithlonglonglonglong12345@example.com",
+      `Token ${mixed.join("\u0007")} is old`,
+      `${"x ".repeat(90)}${mixed.join("")}`,
+    ],
+  })]);
+  await w.run();
+  const { warnings } = w.result.items[0];
+  assertEquals(warnings.slice(0, 3), [
+    "Account (hidden)",
+    "Account (hidden)",
+    "Token (hidden) is old",
+  ]);
+  assertFalse(
+    /hide|smith|tenant|Aiza/.test(warnings.join().replaceAll("(hidden)", "")),
+  );
+});
+
+Deno.test("AC3: a usage line that speaks of being stopped in other words is not known", async () => {
+  for (
+    const [usage, paused] of [
+      ["Suspended 5-hour limit 40% remaining", "not known"],
+      [
+        "weekly limit 40% remaining, resets in 2 days and suspended until then",
+        "not known",
+      ],
+      [
+        "weekly limit 40% remaining, resets in 2 days and something else",
+        "not known",
+      ],
+      ["blocked weekly limit 40% remaining", "not known"],
+      ["weekly limit 40% remaining, resets in 1 day 3 hours", "no"],
+      ["weekly limit 40% remaining, resets in 2 hours and 5 minutes", "no"],
+      ["weekly limit 40% remaining, resets in less than a minute", "no"],
+    ]
+  ) {
+    const w = new World([claude(0, "First")]);
+    w.usage = [`**Claude Subscription "First":** ${usage}`];
+    await w.run();
+    assertEquals(w.result.items[0].paused, paused, usage);
+  }
+});
+
+Deno.test("AC1: a name with the word key or token in it is kept, one with a key in it is not", async () => {
+  const names = ["key-anthropic-personal", "my-token-for-claude-work"];
+  const w = new World([
+    ...names.map((name, n) => claude(n, name)),
+    claude(2, "Old token_" + "hidehidehide12345"),
+    claude(3, "Old sk-" + "hidehidehidehide"),
+  ]);
+  await w.run();
+  assertEquals(w.result.items.map((i: { name: string }) => i.name), [
+    ...names,
+    "Old (hidden)",
+    "Old (hidden)",
+  ]);
+});
+
+Deno.test("AC3: of two subscriptions with one priority, the other takes over from a paused one for credits too", async () => {
+  const w = new World([
+    claude(0, "Part", { ...mapped("anthropic/claude-a"), priority: 0 }),
+    claude(1, "Second", { priority: 0 }),
+  ]);
+  w.usage = [
+    `**Claude Subscription "Part":** ${PAUSED}`,
+    `**Claude Subscription "Second":** ${FINE}`,
+  ];
+  await w.run();
+  assertMatch(w.claude.credits, /^not on its own;[^;]*$/);
+});
+
+Deno.test("AC4: a cancel with only a text as its reason is said in full after a done change", async () => {
+  const w = two();
+  let tests = 0;
+  const stop = new AbortController();
+  w.signal = stop.signal;
+  w.first = (a) => {
+    if (a.do === "test" && w.turns.length && ++tests === 2) {
+      stop.abort("time is up");
+    }
+    return undefined;
+  };
+  await assertRejects(
+    () => w.run({ connection: "First", state: "off" }),
+    Error,
+    "the listing after it failed: time is up",
+  );
+});

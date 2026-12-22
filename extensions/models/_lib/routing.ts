@@ -101,12 +101,16 @@ export interface Walk {
   some: Connection[];
 }
 
-/** Walk the connections in Amp's order for one target. */
-export function walk(all: Connection[], target: Target): Walk {
-  const order = (["personal", "workspace"] as const).flatMap((scope) =>
+/** The connections that are on, in Amp's order. */
+const inOrder = (all: Connection[]): Connection[] =>
+  (["personal", "workspace"] as const).flatMap((scope) =>
     all.filter((c) => c.scope === scope && c.on)
       .toSorted((a, b) => a.priority - b.priority)
   );
+
+/** Walk the connections in Amp's order for one target. */
+export function walk(all: Connection[], target: Target): Walk {
+  const order = inOrder(all);
   const some: Connection[] = [];
   for (const [i, c] of order.entries()) {
     const how = serves(c, target);
@@ -141,12 +145,11 @@ export function walk(all: Connection[], target: Target): Walk {
 /** Which subscription takes the models of one that is passed over: itself, or when it is paused the next of its type, if that surely serves them. */
 function takesOver(all: Connection[], c: Connection, target: Target) {
   if (c.pause !== "yes") return c;
-  const next =
-    all.filter((o) =>
-      o.on && o.scope === c.scope && o.type === c.type &&
-      o.priority > c.priority && o.pause !== "yes" &&
-      serves(o, target) !== "none"
-    ).toSorted((a, b) => a.priority - b.priority)[0];
+  const order = inOrder(all);
+  const next = order.slice(order.indexOf(c) + 1).find((o) =>
+    o.scope === c.scope && o.type === c.type && o.pause !== "yes" &&
+    serves(o, target) !== "none"
+  );
   return next && serves(next, target) === "all" ? next : c;
 }
 

@@ -34,29 +34,29 @@ export interface Check {
   why: string;
 }
 
-/** Text on one line, without control characters, addresses or keys of a known form. */
-export function clean(text: string, limit = 200): string {
-  const line = text.replace(/\s+/g, " ")
+/** Anything as long and as mixed as a key. A name may look like that, so names keep it. */
+const MIXED =
+  /\b(?=\w*[A-Za-z])(?=\w*\d)\w{20,}|(?<![\w-])(?=[\w-]*[a-z])(?=[\w-]*[A-Z])(?=[\w-]*\d)[\w-]{20,}/g;
+
+/** Text on one line, without control characters, addresses or keys of a known form; `mixed` also hides anything else that may be a key. */
+export function clean(text: string, limit = 200, mixed = false): string {
+  const known = text.replace(/\s+/g, " ")
     // deno-lint-ignore no-control-regex
     .replace(/[\u0000-\u001f\u007f-\u009f]/g, "")
     .replace(/[\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]/g, "")
     .replace(/[^\s@<>"',;:()]+@[^\s@<>"',;:()]+\.[^\s@<>"',;:()]+/g, "(hidden)")
-    .replace(/\b(sk|pk|xai|gsk|key|token)[-_][A-Za-z0-9_-]{12,}/gi, "(hidden)")
-    .trim();
+    .replace(/\b(sk|pk|xai|gsk)[-_][A-Za-z0-9_-]{12,}/gi, "(hidden)")
+    // Words a name may start with, so only with a digit after them.
+    .replace(
+      /\b(key|token)[-_](?=[A-Za-z0-9_-]*\d)[A-Za-z0-9_-]{12,}/gi,
+      "(hidden)",
+    );
+  const line = (mixed ? known.replace(MIXED, "(hidden)") : known).trim();
   const letters = [...line];
   return letters.length <= limit
     ? line
     : `${letters.slice(0, limit - 1).join("")}…`;
 }
-
-/** Amp's own text, also without anything as long and as mixed as a key. A name may look like that, so names keep it. */
-const cleanWarning = (text: string): string =>
-  clean(
-    text.replace(
-      /\b(?=\w*[A-Za-z])(?=\w*\d)\w{20,}|(?<![\w-])(?=[\w-]*[a-z])(?=[\w-]*[A-Z])(?=[\w-]*\d)[\w-]{20,}/g,
-      "(hidden)",
-    ),
-  );
 
 /** How a connection is named in what is stored and said. */
 export const nameOf = (c: { name: string; type: string }): string =>
@@ -118,13 +118,15 @@ export async function readList(
 
 /** The parts of a usage line whose meaning is known, apart from a pause. */
 const LIMIT =
-  /^[\w.-]+(?: [\w.-]+)* limit (\d+(?:\.\d+)?)% remaining(?:, resets in [\w ]+(?: \([\dTZ:.+-]+\))?)?(?:, last seen [\w ]+ ago)?$/i;
+  /^[\w.-]+(?: [\w.-]+)* limit (\d+(?:\.\d+)?)% remaining(?:, resets in (?:(?:and )?(?:\d+|(?:less than )?an?) (?:second|minute|hour|day|week)s? ?)+(?:\([\dTZ:.+-]+\))?)?(?:, last seen [\w ]+ ago)?$/i;
 const SEEN = /^last seen [\w ]+ ago(?: while Amp used it)?$/i;
 
 /** What a usage line says of a pause. A part whose wording isn't known makes it not known. */
 function pauseIn(text: string): Connection["pause"] {
   if (/\bpaused by Amp\b/i.test(text)) return "yes";
-  if (/paus/i.test(text)) return "not known";
+  if (/paus|suspend|held|hold|stop|block|disabl/i.test(text)) {
+    return "not known";
+  }
   const parts = text.replace(/ - https:\/\/\S+$/, "").split(";")
     .map((part) => part.trim());
   const limits = parts.flatMap((part) => LIMIT.exec(part)?.[1] ?? []);
@@ -210,7 +212,7 @@ export async function readWarnings(
       const text = typeof w === "string"
         ? w
         : w?.text ?? w?.message ?? w?.title;
-      return (typeof text === "string" && cleanWarning(text)) || unread[0];
+      return (typeof text === "string" && clean(text, 200, true)) || unread[0];
     });
     const more = warnings.length - found.length;
     return more > 0 ? [...found, `and ${more} more`] : found;
