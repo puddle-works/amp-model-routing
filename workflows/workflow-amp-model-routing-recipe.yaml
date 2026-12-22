@@ -1,0 +1,30 @@
+id: 87916c9d-15c7-465b-a9eb-d9dc9e2c06be
+name: "@puddleworks/amp-model-routing-recipe"
+description: "Answer \"amp model routing\" from the latest stored listing."
+version: 1
+tags:
+  maxReruns: "3"
+  maxWallClock: "1m"
+  puddlerouterRecipe: '{"id":"amp-model-routing","extension":"@puddleworks/amp-model-routing","pattern":"^amp model routing(?: ?[?.!]+)?$","dataName":"answer","inputs":{},"each":{"path":"items","line":"{text}"},"template":"{lines}","empty":"No model routing has been read yet.","source":{"url":"http://127.0.0.1:3002/requests/a4c981ee-5e00-4b6d-8aa8-4aba4d6c73ae","version":1}}'
+
+inputs:
+  type: object
+  properties: {}
+  required: []
+
+jobs:
+  - name: main
+    description: "Answer once from the latest stored listing."
+    dependsOn: []
+    weight: 0
+    steps:
+      - name: latest
+        description: "Each connection with its state and test result, and which one serves Claude models, from the latest listing. It starts no program and calls no model."
+        dependsOn: []
+        weight: 0
+        allowFailure: false
+        task:
+          type: model_method
+          modelIdOrName: amp-model-routing-model
+          methodName: latest
+          inputs: {}

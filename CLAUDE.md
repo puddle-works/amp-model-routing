@@ -117,20 +117,24 @@ Anything on this list, or anything beyond the purpose above, needs a new
 spec. Do not add it here, and do not add permissions or secrets the
 settings above do not name.
 
-## Finishing the draft
+## How it is built
 
-1. Replace the `run` stub in `extensions/models/amp_model_routing.ts` with the
-   real behaviour. Keep the argument names: the workflow and the run form
-   depend on them.
-2. Give `ResultSchema.items` the shape of the output above, and add tests for
-   the behaviour to `extensions/models/amp_model_routing_test.ts`. Leave the
-   generated tests as they are: they stub `run`, so they keep passing. Tests
-   of the behaviour call `run` directly with working settings.
-3. If the tests need permissions (`--allow-read`, `--allow-net`, …), add the
-   same flags to the "Test it" command in `README.md` and to the test commands
-   in `.github/workflows/ci.yml`, and, if the repo has a `Makefile`, to its
-   `test` target.
-4. `deno check` and `deno test` must pass before review.
+- `extensions/models/amp_model_routing.ts` has the two methods. `run` makes the
+  one change its inputs name, if any, then lists, tests and works out the
+  routing. `latest` answers from what is stored; the recipe calls it.
+- `_lib/amp_cli.ts` is the only place a program is started. What it can ask is
+  the `Ask` type, so nothing can reach settings, `check-access`, `delete`,
+  `set-priority` or a thread. Don't add to it without a new spec.
+- `_lib/kinds.ts` is what is known of each type of connection. Leave out
+  `noTest` only for a type whose check has been seen, or is documented, to call
+  no model. Set `together` only where Amp keeps two of the type on.
+- `_lib/change.ts` stores the change before it sends it, sends it once and
+  trusts only the read-back.
+- Wording from Amp that isn't known is "not known" or "not tested", never a
+  guess, and Amp's own words are never stored or shown.
+- Tests run through both methods with a stand-in amp (`_lib/stand_in.ts`) and
+  invented names. Never turn a real connection on or off to try something: it
+  can bill Amp credits and stop running threads.
 
 A web UI is Preact rendered on the server, written with `h()` in `.ts`,
 because the swamp registry rejects `.tsx`. The Factory's viewer works this
