@@ -251,14 +251,16 @@ export const model = {
       arguments: RunArgsSchema,
       execute: async (args: RunArgs, context: MethodContext) => {
         const { change } = checked(args);
-        const handles: { name: string }[] = [];
+        // One for each name: swamp refuses a run that hands back a name twice.
+        const handles = new Map<string, { name: string }>();
         const store = async (found: Found) => {
           const result: Result = {
             args,
             ...found,
             ranAt: behaviour.now().toISOString(),
           };
-          handles.push(
+          handles.set(
+            "result",
             await context.writeResource("result", "result", result),
           );
         };
@@ -272,7 +274,8 @@ export const model = {
               now: behaviour.now,
               signal: context.signal,
               store: async (record: Change) => {
-                handles.push(
+                handles.set(
+                  "change",
                   await context.writeResource("change", "change", {
                     ...record,
                   }),
@@ -314,7 +317,7 @@ export const model = {
         context.logger?.info("Stored a listing of {count} connections", {
           count: found?.items.length ?? 0,
         });
-        return { dataHandles: handles };
+        return { dataHandles: [...handles.values()] };
       },
     },
     latest: {

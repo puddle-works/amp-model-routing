@@ -443,7 +443,11 @@ Deno.test("AC3: a connection that serves only some Claude models is named and pa
 Deno.test("AC4: turning a named connection off changes only it, once, and the read-back shows it off", async () => {
   for (const connection of ["First", id(0)]) {
     const w = two();
-    await w.run({ connection, state: "off" });
+    const { dataHandles } = await w.run({ connection, state: "off" }) as {
+      dataHandles: { name: string }[];
+    };
+    // swamp refuses a run that hands back one name twice.
+    assertEquals(dataHandles.map((h) => h.name), ["change", "result"]);
     assertEquals(w.turns, [{ do: "turn", id: id(0), state: "off" }]);
     assertEquals(w.personal.map((c) => c.active), [false, true]);
     assertEquals(
