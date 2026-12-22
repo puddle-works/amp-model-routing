@@ -1,9 +1,23 @@
 /**
  * @puddleworks/amp-model-routing — Check and switch Amp model-provider connections
  *
- * List Amp's model-provider connections, test whether each provider accepts its credential, and say which connection would serve a named model and whether Amp credits could be used; and, only when a run names one connection and on or off, make that one change and read it back, without calling a model.
+ * List Amp's model-provider connections, test whether each provider accepts
+ * its credential, and say which connection would serve a named model and
+ * whether Amp credits could be used; and, only when a run names one
+ * connection and on or off, make that one change and read it back, without
+ * calling a model.
  *
- * Output: One stored, dated listing per run: each connection in the scope with its name, type, on or off, whether Amp has paused it, priority, warnings and test result (accepted, rejected, or not tested with why); which connection would serve Claude models and the named model, or that it can't be told and why; and whether Amp credits could be used for them. When a connection and state were given, also one stored change record: the time, the connection, before and after, and done, already so or failed. A change is sent once, never retried, and fails when the read-back doesn't show it or shows another connection changed. No credential, account address or provider reply is shown or stored. Asked for the routing, it answers from the latest listing, and says so when there is none.
+ * Output: One stored, dated listing per run: each connection in the scope
+ * with its name, type, on or off, whether Amp has paused it, priority,
+ * warnings and test result (accepted, rejected, or not tested with why);
+ * which connection would serve Claude models and the named model, or that it
+ * can't be told and why; and whether Amp credits could be used for them.
+ * When a connection and state were given, also one stored change record: the
+ * time, the connection, before and after, and done, already so or failed. A
+ * change is sent once, never retried, and fails when the read-back doesn't
+ * show it or shows another connection changed. No credential, account
+ * address or provider reply is shown or stored. Asked for the routing, it
+ * answers from the latest listing, and says so when there is none.
  *
  * Out of scope:
  * - Changing the setting that blocks Amp-billed inference
