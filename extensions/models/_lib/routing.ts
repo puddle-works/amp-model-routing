@@ -22,7 +22,7 @@ interface Pattern {
 /** A mapping's patterns in order, or null when one has a form that isn't known. */
 export function patterns(mapping: string): Pattern[] | null {
   // The comments first: a comma in one doesn't start a pattern.
-  const found = mapping.split("\n")
+  const found = mapping.split(/\r\n?|\n/)
     .flatMap((line) => line.replace(/(^|\s)#.*$/, "").split(","))
     .map((part) => part.split("->")[0].trim())
     .filter((line) => line !== "")
@@ -138,6 +138,18 @@ export function walk(all: Connection[], target: Target): Walk {
   return { end: "amp", some };
 }
 
+/** Which subscription takes the models of one that is passed over: itself, or when it is paused the next of its type, if that surely serves them. */
+function takesOver(all: Connection[], c: Connection, target: Target) {
+  if (c.pause !== "yes") return c;
+  const next =
+    all.filter((o) =>
+      o.on && o.scope === c.scope && o.type === c.type &&
+      o.priority > c.priority && o.pause !== "yes" &&
+      serves(o, target) !== "none"
+    ).toSorted((a, b) => a.priority - b.priority)[0];
+  return next && serves(next, target) === "all" ? next : c;
+}
+
 /** The answer for one target, as it is stored. */
 export interface Route {
   target: string;
@@ -204,9 +216,15 @@ export function route(
       : text,
     credits: [
       credits,
-      ...some.filter((c) => kindOf(c.type).subscription).map((c) =>
-        `for those that may go to ${nameOf(c)}: ${ofSubscription[c.pause]}`
-      ),
+      ...some.filter((c) => kindOf(c.type).subscription).flatMap((c) => {
+        const taker = takesOver(all, c, target);
+        // Said already when it is the one the walk ends on.
+        return taker.id === by?.id
+          ? []
+          : `for those that may go to ${nameOf(c)}: ${
+            ofSubscription[taker.pause]
+          }`;
+      }),
     ].join("; "),
   };
 }

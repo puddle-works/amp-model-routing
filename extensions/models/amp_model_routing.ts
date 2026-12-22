@@ -336,14 +336,16 @@ export const model = {
           args,
           context.globalArgs,
           ...(context.signal ? [context.signal] : []),
-        ).catch((error) => {
+        ).then((listings) => {
+          // What a cancelled run found is not a listing.
+          context.signal?.throwIfAborted();
+          return listings;
+        }).catch((error) => {
           if (!done) throw error;
           throw new Error(
             `${done} and read back, but the listing after it failed: ${error.message}`,
           );
         });
-        // What a cancelled run found is not a listing.
-        context.signal?.throwIfAborted();
         await store(found ?? { items: [], routes: [] });
         context.logger?.info("Stored a listing of {count} connections", {
           count: found?.items.length ?? 0,

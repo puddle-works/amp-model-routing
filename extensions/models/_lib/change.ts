@@ -42,8 +42,9 @@ export interface Tools {
 
 /**
  * How long to wait between storing a change and sending it. swamp keeps a
- * record for good only a little after it is written, and a run killed outright
- * before that would leave no trace of what it sent.
+ * record for good only a little after it is written, so a workflow run killed
+ * outright before that would leave no trace of what it sent. When the method is
+ * run directly, swamp keeps nothing until it ends, and no wait helps.
  */
 export const KEEP_MS = 3000;
 

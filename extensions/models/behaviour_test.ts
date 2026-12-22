@@ -1121,3 +1121,72 @@ Deno.test("AC4: the change waits until swamp has had time to keep its record, an
   assertEquals([c.change.outcome, c.change.after], ["failed", "on"]);
   assertEquals(c.change.note, "cancelled before it was sent");
 });
+
+// ---- Found by the second code check
+
+Deno.test("AC3: a usage line that speaks of a pause in other words is not known", async () => {
+  for (
+    const usage of [
+      "Paused 5-hour limit 40% remaining",
+      "weekly limit 40% remaining, resets in 2 days and paused until then",
+    ]
+  ) {
+    const w = new World([claude(0, "First")]);
+    w.usage = [`**Claude Subscription "First":** ${usage}`];
+    await w.run();
+    assertEquals(w.result.items[0].paused, "not known", usage);
+  }
+});
+
+Deno.test("AC3: a mapping's comments end with its lines, also with Windows line ends", async () => {
+  const mapping = "x/a\r\n# off for now, anthropic/claude-*\r\nx/b";
+  const w = new World([
+    claude(0, "First"),
+    conn(1, "Router", "opencode_go", mapped(mapping)),
+  ]);
+  await off(w, /no other connection serves Claude models/);
+});
+
+Deno.test("AC1: a long name of letters and digits is kept", async () => {
+  const names = ["Claude-Max-20x-Personal", "my_claude_subscription_2"];
+  const w = new World(names.map((name, n) => claude(n, name)));
+  await w.run();
+  assertEquals(w.result.items.map((i: { name: string }) => i.name), names);
+});
+
+Deno.test("AC3: credits for a paused subscription passed over follow the one of its type that takes over", async () => {
+  const part = claude(0, "Part", mapped("anthropic/claude-a"));
+  const usage = [
+    `**Claude Subscription "Part":** ${PAUSED}`,
+    `**Claude Subscription "Second":** ${FINE}`,
+  ];
+  const w = new World([part, claude(1, "Second")]);
+  w.usage = usage;
+  await w.run();
+  assertMatch(w.claude.credits, /^not on its own;[^;]*$/);
+
+  const between = new World([part, key(1, "Key"), claude(2, "Second")]);
+  between.usage = usage;
+  await between.run();
+  assertMatch(
+    between.claude.credits,
+    /^no, not while it is on; for those that may go to Part: not on its own/,
+  );
+});
+
+Deno.test("AC4: a cancel in the last check after a done change still says the change was made", async () => {
+  const w = two();
+  let tests = 0;
+  const stop = new AbortController();
+  w.signal = stop.signal;
+  w.first = (a) => {
+    if (a.do === "test" && w.turns.length && ++tests === 2) stop.abort();
+    return undefined;
+  };
+  await assertRejects(
+    () => w.run({ connection: "First", state: "off" }),
+    Error,
+    "First was turned off and read back, but the listing after it failed",
+  );
+  assertEquals(w.change.outcome, "done");
+});

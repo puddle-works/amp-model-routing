@@ -59,8 +59,11 @@ swamp workflow run @puddleworks/amp-model-routing --input connection=First --inp
   change, or another connection changed too, the run fails and says so. It
   never tries again and never undoes anything.
 - Each change is stored with its time, the connection, before and after. It is
-  stored first, and sent 3 seconds later, so that a run killed on the way still
-  shows up as a change whose result isn't known.
+  stored first, and sent 3 seconds later, so that a workflow run killed on the
+  way still shows up as a change whose result isn't known.
+- **Make changes with the workflow, as above.** If you run the model's `run`
+  method directly and it is killed outright, swamp may keep no record of the
+  change. Take a new listing to see what is on.
 
 ## What it can't tell
 
